@@ -2,9 +2,11 @@
 
 namespace Illuminate\Cache;
 
+use Illuminate\Redis\Connections\PhpRedisClusterConnection;
 use Illuminate\Redis\Connections\PhpRedisConnection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\LazyCollection;
+use Redis;
 
 class RedisTagSet extends TagSet
 {
@@ -79,11 +81,22 @@ class RedisTagSet extends TagSet
      */
     public function flushStaleEntries()
     {
-        $this->store->connection()->pipeline(function ($pipe) {
+        $connection = $this->store->connection();
+
+        $bulk = function () use ($connection) {
             foreach ($this->tagIds() as $tagKey) {
-                $pipe->zremrangebyscore($this->store->getPrefix().$tagKey, 0, Carbon::now()->getTimestamp());
+                $connection->zremrangebyscore($this->store->getPrefix().$tagKey, 0, Carbon::now()->getTimestamp());
             }
-        });
+        };
+
+        if ($connection instanceof PhpRedisClusterConnection) {
+            $connection->multi(Redis::PIPELINE);
+            $bulk();
+            $connection->exec();
+            return;
+        }
+
+        $connection->pipeline($bulk);
     }
 
     /**

@@ -169,7 +169,7 @@ jobs:
           redis-cli --cluster create 127.0.0.1:7000 127.0.0.1:7001 127.0.0.1:7002 --cluster-replicas 0 --cluster-yes
 
       - name: Execute tests
-        run: vendor/bin/phpunit tests/Integration/Queue
+        run: vendor/bin/phpunit tests/Integration/Queue tests/Integration/Cache
         env:
           REDIS_CLIENT: ${{ matrix.client }}
           REDIS_CLUSTER_HOSTS_AND_PORTS: 127.0.0.1:7000,127.0.0.1:7001,127.0.0.1:7002
